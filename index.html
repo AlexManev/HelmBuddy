@@ -649,14 +649,19 @@ function tick(){
   ctx.fillRect(0,0,innerWidth,innerHeight);
   ctx.globalCompositeOperation='source-over';
 
-  const zoomScale = Math.pow(2, map.getZoom()-11) * 0.14;
+  // Scale streamline speed with zoom, but clamp so a deep zoom-in doesn't
+  // send particles racing across the screen and saturating the canvas.
+  const zoomScale = Math.min(Math.pow(2, map.getZoom()-11) * 0.14, 0.45);
+  const MAX_STEP = 6; // hard cap on per-frame streak length (px)
 
   for(const p of particles){
     const ll = map.containerPointToLatLng([p.x,p.y]);
     const w = sampleField(ll.lat, ll.lng);
     const spd = Math.hypot(w.u,w.v);
-    const dx =  w.u*zoomScale;
-    const dy = -w.v*zoomScale;
+    let dx =  w.u*zoomScale;
+    let dy = -w.v*zoomScale;
+    const step = Math.hypot(dx,dy);
+    if(step > MAX_STEP){ dx = dx/step*MAX_STEP; dy = dy/step*MAX_STEP; }
     const nx = p.x+dx, ny = p.y+dy;
 
     const a = Math.min(.85, .25 + spd/28);
